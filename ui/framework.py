@@ -56,8 +56,9 @@ class Menu:
         self.title = title
         self.items = items  # list of (label, action, key_hint)
         self.buttons = []
-        self.rebuild()
+        # rebuild() clamps the current focus, so initialize it first.
         self.focus = 0
+        self.rebuild()
 
     def rebuild(self):
         self.buttons = []
@@ -81,10 +82,11 @@ class Menu:
                     if b.contains(ev.pos):
                         b.action()
                         return True
-                        break
         return False
 
     def keyboard(self, key):
+        if not self.buttons:
+            return False
         if key == pygame.K_UP:
             self.focus = (self.focus - 1) % len(self.buttons)
             self._play("ui_move")
@@ -119,7 +121,7 @@ class Menu:
 
 
 class Screen:
-    """Base scene screen.  Scenes implement handle_events/update/draw."""
+    """Base scene screen. Scenes implement handle_events/update/draw."""
 
     def __init__(self, game):
         self.game = game
