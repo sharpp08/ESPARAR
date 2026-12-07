@@ -97,6 +97,13 @@ class _Builder:
             d = _mix(_tone(523, 0.12, 0.4, "sine", 6), _tone(784, 0.2, 0.4, "sine", 4))
         else:
             d = _noise(0.1, 0.3, 20)
+        # pygame.init() may initialize the mixer in stereo before AudioManager
+        # requests mono. Match the buffer shape to the mixer that is actually active.
+        mixer_settings = pygame.mixer.get_init()
+        if mixer_settings:
+            channels = mixer_settings[2]
+            if channels > 1:
+                d = np.repeat(d[:, np.newaxis], channels, axis=1)
         return pygame.sndarray.make_sound(d)
 
     _BUILDS = None
