@@ -58,8 +58,10 @@ def make_background(stage_id):
     for i in range(0, S.STAGE_WIDTH, 90):
         pygame.draw.line(g, (34, 34, 44), (i, S.GROUND_Y + 4),
                          (i + 60, S.SCREEN_HEIGHT), 1)
-    ambient = [(random.uniform(0, S.STAGE_WIDTH),
-                random.uniform(0, S.GROUND_Y - 40), random.uniform(4, 9))
+    # Ambient particles are updated in-place by BattleScreen.update(),
+    # so each particle must be mutable rather than a tuple.
+    ambient = [[random.uniform(0, S.STAGE_WIDTH),
+                random.uniform(0, S.GROUND_Y - 40), random.uniform(4, 9)]
                for _ in range(40)]
     return g, ambient
 
