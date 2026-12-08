@@ -36,7 +36,7 @@ def _frame_for(fighter):
     elif state in ("crouch", "crouch_block", "crouch_attack", "block", "block_stun"):
         row, fps = 3, 5.0
     elif state in ("jump", "fall"):
-        row, fps = 4, 7.0
+        row, fps = 2, 7.0
     elif state == "attack":
         row = 4
         total = max(0.05, fighter.attack_total())
