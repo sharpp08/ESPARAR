@@ -27,6 +27,54 @@ def _load(kind):
         return None
 
 
+def _attack_frame(fighter):
+    """Choose an authored attack pose from the final atlas row.
+
+    Light attacks use a fast straight-strike sequence. Heavy attacks use a
+    longer loaded-up pose, a committed impact pose, and a slower recovery.
+    The sprite timing follows the existing combat data, so hit windows and
+    damage remain controlled by the combat system.
+    """
+    data = fighter.attack_data or {}
+    key = fighter.attack_key or "light_punch"
+    startup = max(0.01, float(data.get("startup", 0.1)))
+    active = max(0.01, float(data.get("active", 0.1)))
+    recovery = max(0.01, float(data.get("recovery", 0.1)))
+    t = max(0.0, float(fighter.state_time))
+
+    heavy = (
+        key in ("heavy_punch", "heavy_kick", "combo_3")
+        or key == "weapon_heavy"
+    )
+    if heavy:
+        # Col 2: loaded wind-up; col 4: committed heavy impact;
+        # col 3: follow-through; col 0: return to guard.
+        if t < startup:
+            return 2
+        if t < startup + active:
+            return 4
+        if t < startup + active + recovery * 0.58:
+            return 3
+        return 0
+
+    if key == "combo_2":
+        # The second light hit uses a different strike pose to make the
+        # three-hit light chain read as separate punches.
+        if t < startup:
+            return 3
+        if t < startup + active:
+            return 1
+    else:
+        if t < startup:
+            return 0
+        if t < startup + active:
+            return 1
+
+    if t < startup + active + recovery * 0.52:
+        return 3
+    return 0
+
+
 def _frame_for(fighter):
     state = fighter.state
     if state in ("walk",):
@@ -38,10 +86,7 @@ def _frame_for(fighter):
     elif state in ("jump", "fall"):
         row, fps = 2, 7.0
     elif state == "attack":
-        row = 4
-        total = max(0.05, fighter.attack_total())
-        progress = max(0.0, min(0.999, fighter.state_time / total))
-        return row, min(4, int(progress * 5))
+        return 4, _attack_frame(fighter)
     elif state in ("hit", "knockback", "defeat"):
         row, fps = 0, 5.0
     elif state == "dodge":
@@ -51,7 +96,6 @@ def _frame_for(fighter):
     else:
         row, fps = 0, 3.0
     return row, int(fighter.anim_time * fps) % _COLUMNS
-
 
 def draw_fighter(surf, fighter, cam_x, cam_y):
     """Draw a fighter from its character atlas; return False for fallback."""
