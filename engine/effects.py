@@ -5,6 +5,7 @@ import random
 import pygame
 
 import settings as S
+from combat.hitbox import hurtbox
 
 
 class Projectile:
@@ -32,7 +33,9 @@ class Projectile:
         for f in fighters:
             if f is self.owner or f.state in ("defeat",) or f.dead:
                 continue
-            hb = f.hurtbox
+            # Use the shared hitbox helper; FighterBase exposes hurtboxes
+            # through this function rather than a per-instance attribute.
+            hb = hurtbox(f)
             if (self.x > hb[0] - self.radius and self.x < hb[0] + hb[2] + self.radius
                     and self.y > hb[1] - self.radius and self.y < hb[1] + hb[3] + self.radius):
                 f.take_damage(self.damage, self.owner, counterable=False,
