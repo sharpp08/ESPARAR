@@ -90,6 +90,7 @@ class BattleScreen:
             Button(cx - 110, 434, 220, 42, "SETTINGS", self._open_pause_settings),
             Button(cx - 110, 486, 220, 42, "MAIN MENU", self._finish),
         ]
+        self.result_button = Button(cx - 125, 540, 250, 44, "CONTINUE", self._finish)
 
     def _resume(self):
         self.match.state = "fight"
@@ -136,7 +137,9 @@ class BattleScreen:
                     self._restart()
                 elif ev.key in (pygame.K_RETURN, pygame.K_SPACE) and self.show_result:
                     self._finish()
-            if self.match.state == "fight" and not self.show_result:
+            if self.show_result and ev.type in (pygame.MOUSEMOTION, pygame.MOUSEBUTTONDOWN):
+                self.result_button.handle(ev, getattr(ev, "pos", pygame.mouse.get_pos()))
+            elif self.match.state == "fight" and not self.show_result:
                 self.hud.handle_event(ev)
             elif self.match.state == "paused" and ev.type in (pygame.MOUSEMOTION, pygame.MOUSEBUTTONDOWN):
                 if self.pause_settings:
@@ -157,6 +160,7 @@ class BattleScreen:
         self.match.__dict__.update(newm.__dict__)
         self.hud = HUD(self.match)
         self.show_result = False
+        self.pause_settings = False
         self.bg_surf, self.ambient = make_background(self.stage_id)
 
     def _finish(self):
@@ -254,5 +258,6 @@ class BattleScreen:
         else:
             R.text(screen, "Better luck next time.", 18, S.SCREEN_WIDTH // 2, y,
                    S.C_GREY, align="center")
-        R.text(screen, "Press ENTER to continue", 18, S.SCREEN_WIDTH // 2, 500,
+        self.result_button.draw(screen)
+        R.text(screen, "ENTER / CLICK TO CONTINUE", 12, S.SCREEN_WIDTH // 2, 600,
                S.C_GREY, align="center")
