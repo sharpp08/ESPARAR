@@ -85,11 +85,27 @@ class MainMenu:
                                                      pygame.K_w, pygame.K_s,
                                                      pygame.K_a, pygame.K_d):
                 self._adjust_setting(ev.key)
-        if ev.type == pygame.MOUSEBUTTONDOWN and self.sub == "equipment":
-            for i, b in enumerate(self._equip_buttons):
-                if b.contains(ev.pos):
-                    self._equip(i)
-                    break
+        if ev.type in (pygame.MOUSEMOTION, pygame.MOUSEBUTTONDOWN):
+            pos = getattr(ev, "pos", pygame.mouse.get_pos())
+            if self._back_button.handle(ev, pos):
+                return
+            if ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
+                if self.sub == "equipment":
+                    for i, button in enumerate(self._equip_buttons):
+                        if button.contains(pos):
+                            self._equip(i)
+                            return
+                elif self.sub == "abilities":
+                    for button in self._ability_buttons:
+                        if button.contains(pos):
+                            button.action()
+                            return
+                elif self.sub == "settings":
+                    for i, key in enumerate(("master_volume", "music_volume", "sfx_volume")):
+                        if pygame.Rect(420, 144 + i * 46, 200, 18).collidepoint(pos):
+                            self._set_volume_from_click(key, pos[0])
+                            self.audio.play("ui")
+                            return
 
     def _equip(self, idx):
         if idx >= len(WEAPON_ORDER):
@@ -145,6 +161,7 @@ class MainMenu:
             self._draw_upgrades(screen)
         elif self.sub == "settings":
             self._draw_settings(screen)
+        self._back_button.draw(screen)
 
     def _draw_footer(self, screen):
         R.text(screen,
@@ -199,24 +216,24 @@ class MainMenu:
     def _draw_abilities(self, screen):
         R.text(screen, "ABILITIES", 34, S.SCREEN_WIDTH // 2, 70, S.C_GOLD,
                align="center")
-        y = 150
+        y = 145
+        self._ability_buttons = []
         for i, key in enumerate(ability_keys()):
             info = ability_info(key)
             unlocked = key in self.stats.unlocked_abilities
             col = S.C_GREY if not unlocked else S.C_WHITE
             label = "%s  -  %d energy, %.1fs CD" % (info.name, info.cost, info.cooldown)
+            card = pygame.Rect(140, y - 8, 650, 66)
+            pygame.draw.rect(screen, S.C_DARK, card, border_radius=6)
+            pygame.draw.rect(screen, S.C_GOLD if unlocked else S.C_DARKGREY, card, 1, border_radius=6)
             R.text(screen, label, 18, 160, y, col, align="left")
             R.text(screen, info.desc, 13, 160, y + 24, S.C_GREY, align="left")
-            if not unlocked:
-                R.text(screen, "Unlock: reach LV %d" % (i + 1), 13, 160, y + 44,
-                       S.C_DKRED, align="left")
-            else:
-                R.text(screen, "PRESS U/I/O/P in battle  -  UNLOCKED"
-                          if i in (0, 1, 2, 3) else "", 12, 160, y + 44,
-                       S.C_GOLD, align="left")
-            y += 80
-        R.text(screen, "ESC back", 14, S.SCREEN_WIDTH // 2, S.SCREEN_HEIGHT - 30,
-               S.C_GREY, align="center")
+            status = "UNLOCKED" if unlocked else "CLICK TO UNLOCK  |  LV %d" % (i + 1)
+            R.text(screen, status, 12, 760, y + 18,
+                   S.C_GOLD if unlocked else S.C_ENERGY, align="right")
+            self._ability_buttons.append(Button(card.x, card.y, card.w, card.h, "",
+                lambda k=key, level=i + 1: self._unlock_ability(k, level)))
+            y += 76
 
     def _draw_upgrades(self, screen):
         R.text(screen, "UPGRADES & STATS", 34, S.SCREEN_WIDTH // 2, 70, S.C_GOLD,
@@ -249,17 +266,15 @@ class MainMenu:
                align="center")
         s = self.stats.data["settings"]
         y = 150
-        for label, val in (("MASTER VOLUME", s["master_volume"]),
-                           ("MUSIC VOLUME", s["music_volume"]),
-                           ("SFX VOLUME", s["sfx_volume"])):
+        for label, key in (("MASTER VOLUME", "master_volume"),
+                           ("MUSIC VOLUME", "music_volume"),
+                           ("SFX VOLUME", "sfx_volume")):
+            val = s[key]
             R.text(screen, label, 18, 200, y, S.C_WHITE, align="left")
-            R.bar(screen, 420, y - 6, 200, 16, val / 100.0, S.C_ENERGY)
-            R.text(screen, "%d" % val, 18, 640, y, S.C_GREY, align="left")
+            pygame.draw.rect(screen, S.C_DARKGREY, (420, y - 6, 200, 18), border_radius=5)
+            R.bar(screen, 420, y - 6, 200, 18, val / 100.0, S.C_ENERGY)
+            R.text(screen, "%d%%" % val, 16, 640, y, S.C_GREY, align="left")
+            R.text(screen, "CLICK BAR TO ADJUST", 10, 520, y + 20, S.C_DARKGREY, align="center")
             y += 46
-        R.text(screen, "W/S up-down master   A/D music   (SFX follows master)",
-               13, S.SCREEN_WIDTH // 2, S.SCREEN_HEIGHT - 60, S.C_GREY,
-               align="center")
-        R.text(screen, "ESC back", 14, S.SCREEN_WIDTH // 2, S.SCREEN_HEIGHT - 30,
-               S.C_GREY, align="center")
 
 
