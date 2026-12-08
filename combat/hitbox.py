@@ -7,7 +7,9 @@ import settings as S
 
 def hurtbox(fighter):
     """Standing hurtbox for `fighter` (FighterBase)."""
-    crouching = fighter.state in ("crouch", "crouch_block", "crouch_attack")
+    crouching = (fighter.state in ("crouch", "crouch_block", "crouch_attack")
+                 or (fighter.state == "attack"
+                     and fighter.attack_key == "crouch_attack"))
     h = 70 if crouching else 100
     w = 56
     top = fighter.y - h
