@@ -51,8 +51,9 @@ class AIController:
         dist = abs(t.x - f.x)
         face_dir = 1 if t.x >= f.x else -1
         if self.decision_timer <= 0:
+            # decide() assigns the next delay, including the difficulty-based
+            # reaction time for defensive and counter decisions.
             self.decide(dist, face_dir, match)
-            self.decision_timer = 0.10 + random.random() * 0.12
         self.execute(dt, match, dist)
 
 
@@ -172,8 +173,9 @@ class AIController:
         if kind == "counter":
             self.pending = None
             if f.can_act():
-                f.start_state("block")
+                f.facing = face_dir
                 f.vx = 0.0
+                f.begin_attack("light_punch")
             return
         if kind == "special":
             self.pending = None
