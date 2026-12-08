@@ -164,10 +164,11 @@ class BattleScreen:
         self.bg_surf, self.ambient = make_background(self.stage_id)
 
     def _finish(self):
-        m = self.match
-        if self.mode == "story" and m.result == "win":
-            self.game.stats.advance_campaign(self.stage_id + 1)
-        self.game.set_menu()
+        # Return through the game's scene manager; Game exposes set_scene(),
+        # not set_menu(). Campaign progress is already saved when the result
+        # screen is first entered in update(), so do not advance it twice.
+        from ui.main_menu import MainMenu
+        self.game.set_scene(MainMenu)
 
     # ------------------------------------------------------------------
     def update(self, dt):
