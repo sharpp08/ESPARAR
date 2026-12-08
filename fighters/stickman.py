@@ -104,45 +104,101 @@ def _skeleton(fighter):
 
     elif st == "attack":
         d = f.attack_data or {}
-        denom = max(0.01, d.get("startup", 0.1) + d.get("active", 0.1))
-        p2 = min(1.0, t / denom)
-        strike = 1.0 - abs(2 * p2 - 1)
+        startup = max(0.01, d.get("startup", 0.1))
+        active = max(0.01, d.get("active", 0.1))
+        recovery = max(0.01, d.get("recovery", 0.0))
+        total = startup + active + recovery
         key = f.attack_key or "light_punch"
+
+        # Separate anticipation, impact, and follow-through so each attack
+        # has readable motion without changing its actual hit window.
+        if t < startup:
+            wind = min(1.0, t / startup)
+            wind = wind * wind * (3.0 - 2.0 * wind)
+            impact = 0.0
+        elif t < startup + active:
+            wind = 1.0
+            impact = min(1.0, (t - startup) / active)
+            impact = impact * impact * (3.0 - 2.0 * impact)
+        else:
+            wind = 1.0
+            impact = 1.0
+        recover = max(0.0, min(1.0, (t - startup - active) / recovery))
+        recover = recover * recover * (3.0 - 2.0 * recover)
+
         if key == "crouch_attack":
-            # Low sweep: drop the hips and extend the leg close to the floor.
             hip = [0, -31 * sc]
             chest = [-facing * 5 * sc, -51 * sc]
             head = [-facing * 7 * sc, -69 * sc]
             hand_l = [-18 * sc, -26 * sc]
             hand_r = [facing * 25 * sc, -27 * sc]
             elbow_r = [facing * 13 * sc, -35 * sc]
-            foot_r = lerp([14 * sc, 0], [facing * 66 * sc, -5 * sc], strike)
-            knee_r = lerp([10 * sc, -23 * sc], [facing * 38 * sc, -10 * sc], strike)
+            foot_r = lerp([14 * sc, 0], [facing * 66 * sc, -5 * sc], impact)
+            knee_r = lerp([10 * sc, -23 * sc], [facing * 38 * sc, -10 * sc], impact)
         elif key in ("light_punch", "combo_2"):
-            hand_r = lerp([22 * sc, -44 * sc], [facing * 52 * sc, -62 * sc], strike)
-            elbow_r = lerp([14 * sc, -58 * sc], [facing * 30 * sc, -64 * sc], strike)
+            # Fast jab: compact guard, small shoulder turn, then a sharp
+            # straight punch and quick recoil. The off-hand stays protecting.
+            guard = [facing * 14 * sc, -54 * sc]
+            hand_l = lerp([-22 * sc, -44 * sc], [-facing * 10 * sc, -54 * sc], wind)
+            hand_r = lerp([facing * 18 * sc, -51 * sc],
+                          [facing * 61 * sc, -58 * sc], impact)
+            hand_r = lerp(hand_r, [facing * 18 * sc, -51 * sc], recover)
+            elbow_r = lerp([facing * 10 * sc, -58 * sc],
+                           [facing * 34 * sc, -59 * sc], impact)
+            elbow_r = lerp(elbow_r, [facing * 10 * sc, -58 * sc], recover)
+            chest = [facing * (2 + 4 * impact - 2 * recover) * sc, -74 * sc]
+            head = [facing * (2 + 2 * impact - 2 * recover) * sc, -96 * sc]
         elif key in ("heavy_punch", "combo_3"):
-            # High strike: rotate the shoulder up and drive the fist toward the head.
-            chest = [-facing * 4 * sc, -77 * sc]
-            head = [-facing * 3 * sc, -100 * sc]
-            hand_r = lerp([22 * sc, -44 * sc], [facing * 64 * sc, -88 * sc], strike)
-            elbow_r = lerp([14 * sc, -58 * sc], [facing * 35 * sc, -80 * sc], strike)
+            # Heavy overhead strike: pull the fist back and high, rotate the
+            # torso, then drive the arm down and forward with a longer recoil.
+            hand_r = lerp([facing * 18 * sc, -52 * sc],
+                          [facing * 2 * sc, -103 * sc], wind)
+            hand_r = lerp(hand_r, [facing * 68 * sc, -66 * sc], impact)
+            hand_r = lerp(hand_r, [facing * 18 * sc, -52 * sc], recover)
+            elbow_r = lerp([facing * 10 * sc, -58 * sc],
+                           [facing * 30 * sc, -91 * sc], wind)
+            elbow_r = lerp(elbow_r, [facing * 38 * sc, -75 * sc], impact)
+            elbow_r = lerp(elbow_r, [facing * 10 * sc, -58 * sc], recover)
+            chest = [facing * (-5 * wind + 8 * impact - 2 * recover) * sc, -76 * sc]
+            head = [facing * (-6 * wind + 3 * impact) * sc, -97 * sc]
+            hand_l = [facing * -20 * sc, -50 * sc]
         elif key == "front_kick":
-            foot_r = lerp([14 * sc, 0], [facing * 56 * sc, -34 * sc], strike)
-            knee_r = lerp([10 * sc, -23 * sc], [facing * 34 * sc, -34 * sc], strike)
+            foot_r = lerp([14 * sc, 0], [facing * 56 * sc, -34 * sc], impact)
+            knee_r = lerp([10 * sc, -23 * sc], [facing * 34 * sc, -34 * sc], impact)
         elif key == "heavy_kick":
-            # High power kick lifts the knee and extends toward the upper body.
-            chest = [-facing * 3 * sc, -78 * sc]
-            foot_r = lerp([14 * sc, 0], [facing * 66 * sc, -48 * sc], strike)
-            knee_r = lerp([10 * sc, -23 * sc], [facing * 40 * sc, -48 * sc], strike)
+            # Heavy kick: visibly chamber the knee, then snap the leg high
+            # toward the opponent and hold the extended impact before recoil.
+            chamber_knee = [facing * 25 * sc, -55 * sc]
+            chamber_foot = [facing * 12 * sc, -24 * sc]
+            strike_knee = [facing * 39 * sc, -45 * sc]
+            strike_foot = [facing * 78 * sc, -58 * sc]
+            knee_r = lerp([10 * sc, -23 * sc], chamber_knee, wind)
+            foot_r = lerp([14 * sc, 0], chamber_foot, wind)
+            knee_r = lerp(knee_r, strike_knee, impact)
+            foot_r = lerp(foot_r, strike_foot, impact)
+            knee_r = lerp(knee_r, [10 * sc, -23 * sc], recover)
+            foot_r = lerp(foot_r, [14 * sc, 0], recover)
+            chest = [facing * (4 * wind - 5 * impact) * sc, -78 * sc]
+            head = [facing * (3 * wind - 3 * impact) * sc, -99 * sc]
+            hand_l = [-facing * 24 * sc, -50 * sc]
+            hand_r = [facing * 18 * sc, -55 * sc]
         elif key == "air_attack":
             foot_r = [facing * 44 * sc, 10 * sc]
             knee_r = [facing * 20 * sc, -8 * sc]
         elif key.startswith("weapon_"):
             heavy = key.endswith("heavy")
-            dist = 52 * sc if heavy else 44 * sc
-            hand_r = lerp([22 * sc, -44 * sc], [facing * dist, (-76 if heavy else -58) * sc], strike)
-            elbow_r = lerp([14 * sc, -58 * sc], [facing * dist * 0.6, (-64 if heavy else -58) * sc], strike)
+            dist = 62 * sc if heavy else 48 * sc
+            if heavy:
+                hand_r = lerp([facing * 18 * sc, -52 * sc],
+                              [facing * -8 * sc, -101 * sc], wind)
+                hand_r = lerp(hand_r, [facing * dist, -68 * sc], impact)
+            else:
+                hand_r = lerp([facing * 18 * sc, -51 * sc],
+                              [facing * dist, -58 * sc], impact)
+            hand_r = lerp(hand_r, [facing * 18 * sc, -51 * sc], recover)
+            elbow_r = lerp([facing * 10 * sc, -58 * sc],
+                           [facing * dist * 0.6, (-78 if heavy else -58) * sc], impact)
+            elbow_r = lerp(elbow_r, [facing * 10 * sc, -58 * sc], recover)
         else:
             hand_r = [facing * 40 * sc, -60 * sc]
 
