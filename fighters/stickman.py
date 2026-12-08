@@ -46,7 +46,7 @@ def _skeleton(fighter):
             chest = [facing * 4 * sc, -76 * sc]
             head = [facing * 5 * sc, -98 * sc]
 
-    elif st in ("crouch", "crouch_block", "crouch_attack"):
+    elif st in ("crouch", "crouch_block"):
         hip = [0, -34 * sc]
         chest = [facing * 4 * sc, -54 * sc]
         head = [facing * 5 * sc, -72 * sc]
@@ -54,9 +54,6 @@ def _skeleton(fighter):
         knee_r = [16 * sc, -18 * sc]
         hand_l = [-20 * sc, -30 * sc]
         hand_r = [20 * sc, -34 * sc]
-        if st == "crouch_attack":
-            hand_r = [facing * 30 * sc, -40 * sc]
-            elbow_r = [facing * 14 * sc, -38 * sc]
 
     elif st == "jump":
         foot_l = [-8 * sc, -18 * sc]
@@ -111,18 +108,33 @@ def _skeleton(fighter):
         p2 = min(1.0, t / denom)
         strike = 1.0 - abs(2 * p2 - 1)
         key = f.attack_key or "light_punch"
-        if key in ("light_punch", "combo_2"):
+        if key == "crouch_attack":
+            # Low sweep: drop the hips and extend the leg close to the floor.
+            hip = [0, -31 * sc]
+            chest = [-facing * 5 * sc, -51 * sc]
+            head = [-facing * 7 * sc, -69 * sc]
+            hand_l = [-18 * sc, -26 * sc]
+            hand_r = [facing * 25 * sc, -27 * sc]
+            elbow_r = [facing * 13 * sc, -35 * sc]
+            foot_r = lerp([14 * sc, 0], [facing * 66 * sc, -5 * sc], strike)
+            knee_r = lerp([10 * sc, -23 * sc], [facing * 38 * sc, -10 * sc], strike)
+        elif key in ("light_punch", "combo_2"):
             hand_r = lerp([22 * sc, -44 * sc], [facing * 52 * sc, -62 * sc], strike)
             elbow_r = lerp([14 * sc, -58 * sc], [facing * 30 * sc, -64 * sc], strike)
         elif key in ("heavy_punch", "combo_3"):
-            hand_r = lerp([22 * sc, -44 * sc], [facing * 58 * sc, -70 * sc], strike)
-            elbow_r = lerp([14 * sc, -58 * sc], [facing * 34 * sc, -72 * sc], strike)
+            # High strike: rotate the shoulder up and drive the fist toward the head.
+            chest = [-facing * 4 * sc, -77 * sc]
+            head = [-facing * 3 * sc, -100 * sc]
+            hand_r = lerp([22 * sc, -44 * sc], [facing * 64 * sc, -88 * sc], strike)
+            elbow_r = lerp([14 * sc, -58 * sc], [facing * 35 * sc, -80 * sc], strike)
         elif key == "front_kick":
             foot_r = lerp([14 * sc, 0], [facing * 56 * sc, -34 * sc], strike)
             knee_r = lerp([10 * sc, -23 * sc], [facing * 34 * sc, -34 * sc], strike)
         elif key == "heavy_kick":
-            foot_r = lerp([14 * sc, 0], [facing * 62 * sc, -24 * sc], strike)
-            knee_r = lerp([10 * sc, -23 * sc], [facing * 38 * sc, -26 * sc], strike)
+            # High power kick lifts the knee and extends toward the upper body.
+            chest = [-facing * 3 * sc, -78 * sc]
+            foot_r = lerp([14 * sc, 0], [facing * 66 * sc, -48 * sc], strike)
+            knee_r = lerp([10 * sc, -23 * sc], [facing * 40 * sc, -48 * sc], strike)
         elif key == "air_attack":
             foot_r = [facing * 44 * sc, 10 * sc]
             knee_r = [facing * 20 * sc, -8 * sc]
