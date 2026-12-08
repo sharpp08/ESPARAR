@@ -40,11 +40,22 @@ def _noise(dur, vol=0.5, decay=8.0, lowpass=0.2):
 
 
 def _mix(*parts):
-    m = np.zeros_like(parts[0])
-    for p in parts:
-        m = m + p[:m.size]
-    m = np.clip(m / 32767.0, -1, 1) * 0.9
-    return (m * 32767).astype(np.int16)
+    """Mix sound layers of different lengths without shape mismatches."""
+    if not parts:
+        return np.zeros(0, dtype=np.int16)
+
+    # Use the longest layer as the output duration. Shorter layers are
+    # implicitly zero-padded, and float accumulation avoids int16 overflow.
+    output_length = max(np.asarray(part).size for part in parts)
+    mixed = np.zeros(output_length, dtype=np.float32)
+
+    for part in parts:
+        samples = np.asarray(part, dtype=np.float32).reshape(-1)
+        length = min(samples.size, output_length)
+        mixed[:length] += samples[:length] / 32767.0
+
+    mixed = np.clip(mixed * 0.9, -1.0, 1.0)
+    return (mixed * 32767).astype(np.int16)
 
 
 class _Builder:
