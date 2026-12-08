@@ -74,7 +74,12 @@ class Player(FighterBase):
             return
 
         if keys[self.KEYS["dash"]] and self.state not in ("attack", "dodge"):
-            self.vx = move * 420 if move else self.facing * -420
+            # Dash in the held movement direction; with no direction key,
+            # dash forward in the direction the fighter is facing.
+            dash_dir = move if move else self.facing
+            self.facing = dash_dir
+            self.vx = dash_dir * 420
+            self.dodge_dir = dash_dir
             self.start_state("dodge")
             self.invuln = 0.3
             return
