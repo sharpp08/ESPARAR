@@ -44,6 +44,7 @@ C_PURPLE = (150, 80, 220)
 C_SHADOWBLUE = (70, 110, 190)
 C_ENERGY = (90, 160, 255)
 C_AWAKENED = (170, 60, 230)
+C_GREEN = (50, 190, 90)
 
 def lerp(a, b, t):
     return a + (b - a) * t
