@@ -83,7 +83,7 @@ class HUD:
         self._draw_controls(surf)
 
     def _draw_controls(self, surf):
-        R.text(surf, "MOUSE / TOUCH", 10, S.SCREEN_WIDTH - 225,
+        R.text(surf, "MOUSE CONTROLS", 10, S.SCREEN_WIDTH - 225,
                S.SCREEN_HEIGHT - 132, S.C_GREY, align="center")
         for button in self.control_buttons:
             button.draw(surf)
