@@ -6,15 +6,17 @@ import settings as S
 
 
 PERSONALITY_PROFILES = {
-    "balanced":   dict(attack_range=220, aggression_mod=0.0,  defense_mod=0.0,
+    # Attack ranges are kept close to the actual 100px melee hitbox so the
+    # enemy does not swing repeatedly from outside contact distance.
+    "balanced":   dict(attack_range=132, aggression_mod=0.05, defense_mod=0.0,
                        prefer=["light_punch", "front_kick", "heavy_punch", "heavy_kick"]),
-    "aggressive": dict(attack_range=180, aggression_mod=0.3,  defense_mod=-0.2,
+    "aggressive": dict(attack_range=126, aggression_mod=0.28, defense_mod=-0.12,
                        prefer=["light_punch", "light_punch", "heavy_punch", "heavy_kick"]),
-    "defensive":  dict(attack_range=240, aggression_mod=-0.3, defense_mod=0.45,
+    "defensive":  dict(attack_range=145, aggression_mod=-0.12, defense_mod=0.30,
                        prefer=["heavy_kick", "front_kick", "light_punch"]),
-    "fast":       dict(attack_range=190, aggression_mod=0.15, defense_mod=0.1,
+    "fast":       dict(attack_range=130, aggression_mod=0.18, defense_mod=0.05,
                        prefer=["light_punch", "light_punch", "front_kick", "combo_2"]),
-    "heavy":      dict(attack_range=260, aggression_mod=0.05, defense_mod=0.15,
+    "heavy":      dict(attack_range=155, aggression_mod=0.10, defense_mod=0.10,
                        prefer=["heavy_kick", "heavy_punch", "front_kick"]),
 }
 
@@ -50,7 +52,7 @@ class AIController:
         face_dir = 1 if t.x >= f.x else -1
         if self.decision_timer <= 0:
             self.decide(dist, face_dir, match)
-            self.decision_timer = 0.12 + random.random() * 0.18
+            self.decision_timer = 0.10 + random.random() * 0.12
         self.execute(dt, match, dist)
 
 
@@ -59,40 +61,54 @@ class AIController:
         t = self.target
         rng = random.random
         p = self.profile
-        aggr = min(1.0, self.diff.aggression + p.get("aggression_mod", 0)
-                   + (0.25 if self.is_boss else 0.0) * (self.boss_phase - 1))
-        defend = min(1.0, self.diff.defense + p.get("defense_mod", 0))
+        phase_pressure = 0.12 * (self.boss_phase - 1) if self.is_boss else 0.0
+        aggr = max(0.0, min(1.0, self.diff.aggression
+                   + p.get("aggression_mod", 0) + phase_pressure))
+        defend = max(0.0, min(1.0, self.diff.defense + p.get("defense_mod", 0)))
         reach = p["attack_range"] * self.diff.spacing
         in_range = dist <= reach
-        player_attacking = t.state == "attack" and t.in_hit_window()
+        player_attacking = t.state == "attack"
+        attack_data = t.attack_data or {}
+        player_telegraph = (player_attacking
+                            and t.state_time < attack_data.get("startup", 0.2))
+        player_active = player_attacking and t.in_hit_window()
 
-        if player_attacking and rng() < defend * 1.6 and f.can_act():
-            self.pending = ("block", 0.4 + rng() * 0.3)
+        # Read the startup animation as a telegraph. The old check required
+        # the player to be both in the active hit window and before startup,
+        # making the counter response impossible.
+        if player_active and rng() < defend * 1.25 and f.can_act():
+            self.pending = ("block", 0.32 + rng() * 0.22)
             self.decision_timer = self.reaction_base
             return
 
-        if (player_attacking
-                and t.state_time < (t.attack_data or {}).get("startup", 0.2)
-                and rng() < 0.3):
+        if player_telegraph and rng() < min(0.55, 0.12 + defend * 0.45) and f.can_act():
             self.pending = ("counter", None)
             self.decision_timer = self.reaction_base
             return
 
-        if rng() < 0.25:
+        if rng() < 0.35:
             self.strafe_dir = -1 if rng() < 0.5 else 1
 
-        if in_range and rng() < aggr:
+        # Bosses become more willing to press their advantage as phases rise.
+        attack_chance = min(0.96, aggr + (0.08 if self.is_boss and self.boss_phase >= 2 else 0.0))
+        if in_range and rng() < attack_chance:
             choice = pick_attack(p, dist, self.boss_phase, rng=random)
             self.pending = (choice, None)
-            self.decision_timer = self.reaction_base + rng() * 0.2
+            self.decision_timer = self.reaction_base + rng() * 0.12
             return
 
-        if self.special_timer <= 0 and f.energy >= 40 and f.abilities:
-            ab = random.choice(list(f.abilities.keys()))
-            a = f.abilities[ab]
-            if a and a.ready():
+        if self.special_timer <= 0 and f.energy >= 35 and f.abilities:
+            ready = [key for key, ability in f.abilities.items()
+                     if ability and ability.ready()]
+            # Use close-range bursts when near; use ranged slash while closing.
+            if ready:
+                preferred = [key for key in ready
+                             if (key in ("explosion", "teleport") and dist < 300)
+                             or (key == "slash" and dist >= 180)
+                             or key == "awakening"]
+                ab = random.choice(preferred or ready)
                 self.pending = ("special", ab)
-                self.special_timer = 5.0 / self.diff.special_cd_mult
+                self.special_timer = 4.2 / self.diff.special_cd_mult
                 self.decision_timer = self.reaction_base
                 return
 
@@ -117,13 +133,17 @@ class AIController:
                 else:
                     self.pending = ("idle", None)
         else:
-            if rng() < 0.3:
+            # Stay engaged: small repositioning is preferable to long idle gaps.
+            roll = rng()
+            if roll < 0.12 and defend > 0.55:
+                self.pending = ("block", 0.22 + rng() * 0.18)
+            elif roll < 0.34:
                 self.pending = ("retreat", None)
-            elif rng() < 0.2:
+            elif roll < 0.62:
                 self.pending = ("strafe", None)
             else:
-                self.pending = ("idle", None)
-        self.decision_timer = 0.12 + rng() * 0.2
+                self.pending = ("approach", None)
+        self.decision_timer = 0.10 + rng() * 0.14
 
     def execute(self, dt, match, dist):
         f = self.f
@@ -140,12 +160,14 @@ class AIController:
                     "combo_2", "combo_3", "crouch_attack", "air_attack"):
             self.pending = None
             if f.can_act() and f.state != "attack":
-                if kind == "light_punch" and f.weapon and f.weapon.key != "fists" \
-                        and random.random() < 0.5:
-                    f.weapon_attack("light")
+                f.facing = face_dir
+                started = False
+                if kind == "light_punch" and f.weapon and f.weapon.key != "fists":
+                    started = f.weapon_attack("light")
                 else:
-                    f.begin_attack(kind)
-                match.game.audio.play("swing")
+                    started = f.begin_attack(kind)
+                if started:
+                    match.game.audio.play("swing")
             return
         if kind == "counter":
             self.pending = None
