@@ -21,6 +21,8 @@ class MainMenu:
         self.menu = None
         self.difficulty = "normal"
         self._equip_buttons = []
+        self._ability_buttons = []
+        self._back_button = Button(24, S.SCREEN_HEIGHT - 62, 150, 38, "BACK", self._back, small=True)
         self._build_menu()
 
     def _build_menu(self):
@@ -46,6 +48,31 @@ class MainMenu:
 
     def _quit(self):
         self.game.running = False
+
+    def _back(self):
+        self.audio.play("ui_back")
+        self.sub = None
+        self._build_menu()
+
+    def _unlock_ability(self, key, required_level):
+        if key in self.stats.unlocked_abilities:
+            self.audio.play("ui")
+            return
+        if self.stats.level >= required_level:
+            self.stats.unlock_ability(key)
+            self.stats.save()
+            self.audio.play("levelup")
+        else:
+            self.audio.play("ui_back")
+
+    def _set_volume_from_click(self, key, mouse_x):
+        value = int(max(0, min(1, (mouse_x - 420) / 200.0)) * 100)
+        self.stats.data["settings"][key] = value
+        self.stats.save()
+        if self.game.audio:
+            s = self.stats.data["settings"]
+            self.game.audio.set_volumes(s["master_volume"], s["music_volume"],
+                                        s["sfx_volume"])
 
     def _start_battle(self, mode):
         stage = self.stats.campaign_stage if mode == "story" else 0
