@@ -188,7 +188,10 @@ class Match:
         self.fx.update(dt, fighters, self.camera.shake)
 
     def _resolve_hits(self, dt):
-        pairs = [(self.player, self.enemy)]
+        # Resolve attacks in both directions for the primary fighters.
+        # Without the enemy -> player pair, enemy attacks animate but never
+        # reach the damage pipeline.
+        pairs = [(self.player, self.enemy), (self.enemy, self.player)]
         for e in self.extra_enemies:
             pairs.append((e, self.player))
             pairs.append((self.player, e))
