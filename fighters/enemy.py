@@ -30,6 +30,7 @@ class Enemy(FighterBase):
                           weapon=Weapon(wkey, 0),
                           palette={}, scale=0.95 + 0.05 * info.get("speed", 1.0),
                           name=info["name"])
+        self.sprite_kind = "enemy"
         self.enemy_type = enemy_type
         self.personality = info["personality"]
         self._speed_mult = info["speed"]
