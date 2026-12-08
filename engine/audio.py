@@ -29,7 +29,7 @@ def _noise(dur, vol=0.5, decay=8.0, lowpass=0.2):
     t = np.linspace(0.0, dur, n, endpoint=False)
     sig = np.random.uniform(-1, 1, n)
     if lowpass:
-        k = max(1, int(0.02 / lowpass) + 1)
+        k = min(n, max(1, int(0.02 / lowpass) + 1))
         # Keep the filtered signal at exactly n samples so it stays aligned
         # with the time/envelope array below. The previous cumulative-sum
         # slices differed by one element and raised a NumPy broadcasting error.
