@@ -21,6 +21,9 @@ class Player(FighterBase):
     def __init__(self, x=300, stats=None):
         super().__init__(x, hp=100, facing=1)
         self.stats = stats
+        # Tracks the next light-attack combo step. It advances only while
+        # the previous hit keeps the combo window alive.
+        self.last_combo_step = 0
         if stats:
             self.level = stats.level
             self.max_hp = 100 + (stats.level - 1) * 5
@@ -146,3 +149,5 @@ class Player(FighterBase):
         self.update_physics(dt)
         self.end_attack_if_done()
         self.combo.decay(dt)
+        if self.combo.timer <= 0:
+            self.last_combo_step = 0
