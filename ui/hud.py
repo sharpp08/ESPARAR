@@ -167,7 +167,9 @@ class HUD:
                                      4 * size + 3 * gap + 16, size + 36),
                     fill=(10, 12, 19, 190))
         R.text(surf, "ABILITIES", 9, x0, y - 3, S.C_GREY)
-        key_names = ("U", "I", "O", "P")
+        key_names = tuple(pygame.key.name(p.KEYS[key]).upper()
+                          for key in ("a1", "a2", "a3", "a4"))
+        short_names = ("TELE", "SLASH", "AWAK", "BLAST")
         for i, key in enumerate(ABILITY_ORDER):
             rect = pygame.Rect(x0 + i * (size + gap), y + 12, size, size)
             self.ability_rects[key] = rect
@@ -197,16 +199,16 @@ class HUD:
             else:
                 R.text(surf, "LOCK", 9, rect.centerx, rect.centery,
                        S.C_GREY, align="center")
-            R.text(surf, info.name.split()[0].upper(), 8, rect.centerx,
+            R.text(surf, short_names[i], 8, rect.centerx,
                    rect.bottom + 3, S.C_GREY, align="center")
 
     def _draw_actions(self, surf):
         p = self.m.player
         labels = (
-            ("LIGHT", "L"),
-            ("HEAVY", "K"),
-            ("DASH", "J"),
-            ("BLOCK", ";"),
+            ("LIGHT", pygame.key.name(p.KEYS["light"]).upper()),
+            ("HEAVY", pygame.key.name(p.KEYS["heavy"]).upper()),
+            ("DASH", pygame.key.name(p.KEYS["dash"]).upper()),
+            ("BLOCK", pygame.key.name(p.KEYS["block"]).upper()),
         )
         width, height, gap = 88, 42, 8
         total = len(labels) * width + (len(labels) - 1) * gap
