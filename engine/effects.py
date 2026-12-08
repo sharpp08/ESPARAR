@@ -38,8 +38,8 @@ class Projectile:
             hb = hurtbox(f)
             if (self.x > hb[0] - self.radius and self.x < hb[0] + hb[2] + self.radius
                     and self.y > hb[1] - self.radius and self.y < hb[1] + hb[3] + self.radius):
-                f.take_damage(self.damage, self.owner, counterable=False,
-                              projectile=True)
+                f.take_damage(self.damage, attacker=self.owner,
+                              blocked=False, counter=False, projectile=True)
                 particles.emit(self.x, self.y, 26, S.C_ENERGY, speed=(60, 160),
                                life=(0.25, 0.6))
                 self.alive = False
