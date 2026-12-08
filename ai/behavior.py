@@ -224,7 +224,7 @@ class AIController:
 
 def pick_attack(profile, dist, boss_phase, rng=random):
     prefer = profile["prefer"]
-    if boss_phase >= 3 and rng() < 0.35:
+    if boss_phase >= 3 and rng.random() < 0.35:
         return "heavy_kick"
     if dist > 100:
         return rng.choice(["front_kick", "heavy_kick", "heavy_punch"])
