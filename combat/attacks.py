@@ -10,8 +10,8 @@ ATTACKS = {
         "launcher": False, "air": False, "crouch": False, "weapon": False,
     },
     "heavy_punch": {
-        "damage": 12, "startup": 0.18, "active": 0.10, "recovery": 0.28,
-        "knockback": 260, "hitstun": 0.38, "energy": 14, "block": 4,
+        "damage": 14, "startup": 0.17, "active": 0.12, "recovery": 0.30,
+        "knockback": 300, "hitstun": 0.42, "energy": 15, "block": 5,
         "launcher": False, "air": False, "crouch": False, "weapon": False,
     },
     "front_kick": {
@@ -20,8 +20,8 @@ ATTACKS = {
         "launcher": False, "air": False, "crouch": False, "weapon": False,
     },
     "heavy_kick": {
-        "damage": 14, "startup": 0.24, "active": 0.12, "recovery": 0.34,
-        "knockback": 380, "hitstun": 0.46, "energy": 16, "block": 5,
+        "damage": 16, "startup": 0.22, "active": 0.14, "recovery": 0.36,
+        "knockback": 410, "hitstun": 0.50, "energy": 18, "block": 6,
         "launcher": True, "air": False, "crouch": False, "weapon": False,
     },
     "air_attack": {
@@ -30,8 +30,8 @@ ATTACKS = {
         "launcher": False, "air": True, "crouch": False, "weapon": False,
     },
     "crouch_attack": {
-        "damage": 7, "startup": 0.10, "active": 0.08, "recovery": 0.20,
-        "knockback": 160, "hitstun": 0.26, "energy": 9, "block": 1,
+        "damage": 9, "startup": 0.12, "active": 0.10, "recovery": 0.22,
+        "knockback": 190, "hitstun": 0.30, "energy": 11, "block": 2,
         "launcher": False, "air": False, "crouch": True, "weapon": False,
     },
     "combo_2": {
