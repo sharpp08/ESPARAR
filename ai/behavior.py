@@ -177,9 +177,11 @@ class AIController:
                 f.vx = -speed * face_dir
             else:
                 f.vx = speed * face_dir * self.strafe_dir * 0.6
-            if f.state in ("idle", "walk"):
+            if f.state in ("idle", "walk", "run"):
                 f.start_state("walk")
-            self.pending = None
+            # Keep the movement command active until the next AI decision.
+            # Clearing it here made the enemy move for only one frame every
+            # 0.12-0.30 seconds, which looked like completely inactive AI.
             return
         if kind == "jump":
             self.pending = None
