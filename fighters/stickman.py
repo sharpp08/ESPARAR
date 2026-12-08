@@ -5,6 +5,7 @@ import math
 import pygame
 
 import settings as S
+from fighters import sprite_renderer
 
 BODY = (16, 16, 20)
 
@@ -147,6 +148,8 @@ def _draw_limb(surf, cam_x, cam_y, p1, p2, width, color):
 
 
 def draw_fighter(surf, fighter, cam_x, cam_y, show_hitboxes=False):
+    if sprite_renderer.draw_fighter(surf, fighter, cam_x, cam_y):
+        return
     j = _skeleton(fighter)
     sc = fighter.scale
     color = BODY
