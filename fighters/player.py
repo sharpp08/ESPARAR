@@ -93,11 +93,9 @@ class Player(FighterBase):
                 if self.state != "crouch":
                     self.start_state("crouch")
                 if keys[self.KEYS["light"]] and self.state_time > 0.1:
-                    from combat import attacks as am
-                    self.attack_key = "crouch_attack"
-                    self.attack_data = dict(am.ATTACKS["crouch_attack"])
-                    self.hit_landed = False
-                    self.start_state("crouch_attack")
+                    # Use the normal attack state so startup/active/recovery,
+                    # hit detection, and recovery cleanup all run consistently.
+                    self.begin_attack("crouch_attack")
             return
 
         if move != 0:
