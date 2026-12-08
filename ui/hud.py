@@ -16,21 +16,30 @@ class HUD:
 
     def _build_controls(self):
         p = self.m.player
+        # Keep the HUD labels synchronized with Player.KEYS. Ability buttons
+        # are shown only when that ability is actually unlocked.
         specs = [
-            ("LIGHT", lambda: p._light_attack(self.m)),
-            ("HEAVY", self._heavy),
-            ("DASH", self._dash),
-            ("BLOCK", self._toggle_block),
-            ("U", lambda: self._cast("teleport")),
-            ("I", lambda: self._cast("slash")),
-            ("O", lambda: self._cast("awakening")),
-            ("P", lambda: self._cast("explosion")),
+            ("LIGHT", "L", lambda: p._light_attack(self.m)),
+            ("HEAVY", "K", self._heavy),
+            ("DASH", "J", self._dash),
+            ("BLOCK", ";", self._toggle_block),
         ]
-        x0, y0 = S.SCREEN_WIDTH - 390, S.SCREEN_HEIGHT - 118
-        for i, (label, action) in enumerate(specs):
+        ability_controls = (
+            ("teleport", "U"),
+            ("slash", "I"),
+            ("awakening", "O"),
+            ("explosion", "P"),
+        )
+        for ability, hint in ability_controls:
+            if ability in p.abilities:
+                specs.append((ability.upper(), hint,
+                              lambda key=ability: self._cast(key)))
+
+        x0, y0 = S.SCREEN_WIDTH - 500, S.SCREEN_HEIGHT - 118
+        for i, (label, key_hint, action) in enumerate(specs):
             self.control_buttons.append(Button(
-                x0 + (i % 4) * 92, y0 + (i // 4) * 48, 82, 38,
-                label, action, small=True))
+                x0 + (i % 4) * 120, y0 + (i // 4) * 48, 100, 38,
+                label, action, key_hint=key_hint, small=True))
 
     def _heavy(self):
         p = self.m.player
@@ -83,7 +92,7 @@ class HUD:
         self._draw_controls(surf)
 
     def _draw_controls(self, surf):
-        R.text(surf, "MOUSE CONTROLS", 10, S.SCREEN_WIDTH - 225,
+        R.text(surf, "CLICK OR USE KEYBOARD", 10, S.SCREEN_WIDTH - 250,
                S.SCREEN_HEIGHT - 132, S.C_GREY, align="center")
         for button in self.control_buttons:
             button.draw(surf)
@@ -138,7 +147,9 @@ class HUD:
             else:
                 col = S.C_ENERGY if ab.ready() else S.C_DARKGREY
                 pygame.draw.rect(surf, col, (x, y, size, size), 2, border_radius=6)
-                R.text(surf, info.key[:1].upper(), 16, x + size // 2, y + size // 2 - 4,
+                # Display the actual Player.KEYS binding (U/I/O/P), not the
+                # ability name's first letter (T/S/A/E).
+                R.text(surf, labels[key], 16, x + size // 2, y + size // 2 - 4,
                        S.C_WHITE, align="center")
                 R.text(surf, info.cost.__str__(), 10, x + size - 10, y + 4, S.C_GOLD,
                        align="left")
