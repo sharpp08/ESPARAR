@@ -20,6 +20,7 @@ class Player(FighterBase):
 
     def __init__(self, x=300, stats=None):
         super().__init__(x, hp=100, facing=1)
+        self.sprite_kind = "player"
         self.stats = stats
         # Tracks the next light-attack combo step. It advances only while
         # the previous hit keeps the combo window alive.
