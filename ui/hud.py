@@ -5,11 +5,73 @@ import settings as S
 from engine import renderer as R
 from fighters.abilities import ability_info
 from combat.attacks import COMBO_CHAIN
+from ui.framework import Button
 
 
 class HUD:
     def __init__(self, match):
         self.m = match
+        self.control_buttons = []
+        self._build_controls()
+
+    def _build_controls(self):
+        p = self.m.player
+        specs = [
+            ("LIGHT", lambda: p._light_attack(self.m)),
+            ("HEAVY", self._heavy),
+            ("DASH", self._dash),
+            ("BLOCK", self._toggle_block),
+            ("U", lambda: self._cast("teleport")),
+            ("I", lambda: self._cast("slash")),
+            ("O", lambda: self._cast("awakening")),
+            ("P", lambda: self._cast("explosion")),
+        ]
+        x0, y0 = S.SCREEN_WIDTH - 390, S.SCREEN_HEIGHT - 118
+        for i, (label, action) in enumerate(specs):
+            self.control_buttons.append(Button(
+                x0 + (i % 4) * 92, y0 + (i // 4) * 48, 82, 38,
+                label, action, small=True))
+
+    def _heavy(self):
+        p = self.m.player
+        if p.weapon and p.weapon.key != "fists":
+            p.weapon_attack("heavy")
+        else:
+            p.begin_attack("heavy_kick")
+        self.m.game.audio.play("swing")
+
+    def _dash(self):
+        p = self.m.player
+        if p.can_act() and p.state not in ("attack", "dodge"):
+            p.vx = p.facing * -420
+            p.start_state("dodge")
+            p.invuln = 0.3
+
+    def _toggle_block(self):
+        p = self.m.player
+        p.blocking_held = not p.blocking_held
+        if p.blocking_held and p.can_act():
+            p.start_state("block")
+            p.vx = 0.0
+        elif not p.blocking_held and p.state == "block":
+            p.start_state("idle")
+
+    def _cast(self, key):
+        ability = self.m.player.abilities.get(key)
+        if ability:
+            ability.cast(self.m)
+
+    def handle_event(self, event):
+        if event.type == pygame.MOUSEMOTION:
+            for button in self.control_buttons:
+                button.hovered = button.contains(event.pos)
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            for button in self.control_buttons:
+                if button.contains(event.pos):
+                    button.action()
+                    self.m.game.audio.play("ui")
+                    return True
+        return False
 
     def draw(self, surf, audio=None):
         m = self.m
@@ -18,6 +80,13 @@ class HUD:
         self._timer(surf)
         self._combo(surf)
         self._messages(surf)
+        self._draw_controls(surf)
+
+    def _draw_controls(self, surf):
+        R.text(surf, "MOUSE / TOUCH", 10, S.SCREEN_WIDTH - 225,
+               S.SCREEN_HEIGHT - 132, S.C_GREY, align="center")
+        for button in self.control_buttons:
+            button.draw(surf)
 
     # ------------------------------------------------------------------
     def _bars(self, surf):
